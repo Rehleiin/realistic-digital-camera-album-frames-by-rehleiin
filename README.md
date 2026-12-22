@@ -22,12 +22,39 @@ This is an unofficial add-on. The camera, memory cards, Editing Station and prin
 
 The frames use the block textures of your resource pack, so they always match your world. Prints framed with [Beautify](https://www.curseforge.com/minecraft/mc-mods/beautify-refabricated) picture frames get the raised look, too.
 
-## Recipes
-| Item | Recipe |
-|---|---|
-| Photo album | Book in the middle, leather left and right, 6 paper above and below |
-| 4 photo frames | Sticks in the corners, 4 planks, quartz blocks or diamonds in between |
-| 8 netherite photo frames | Netherite ingot in the middle, 8 diamond frames around it |
+## Crafting recipes
+
+### Photo Album
+| Paper | Paper | Paper |
+|:---:|:---:|:---:|
+| Leather | Book | Leather |
+| Paper | Paper | Paper |
+
+### Wooden Photo Frame (makes 4)
+| Stick | Planks | Stick |
+|:---:|:---:|:---:|
+| Planks |   | Planks |
+| Stick | Planks | Stick |
+
+All four planks must be of the same wood. Works with oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, pale oak, poplar, bamboo, crimson and warped planks.
+
+### Quartz Photo Frame (makes 4)
+| Stick | Block of Quartz | Stick |
+|:---:|:---:|:---:|
+| Block of Quartz |   | Block of Quartz |
+| Stick | Block of Quartz | Stick |
+
+### Diamond Photo Frame (makes 4)
+| Stick | Diamond | Stick |
+|:---:|:---:|:---:|
+| Diamond |   | Diamond |
+| Stick | Diamond | Stick |
+
+### Netherite Photo Frame (makes 8)
+| Diamond Frame | Diamond Frame | Diamond Frame |
+|:---:|:---:|:---:|
+| Diamond Frame | Netherite Ingot | Diamond Frame |
+| Diamond Frame | Diamond Frame | Diamond Frame |
 
 ## Requirements
 - Minecraft 26.3, Fabric Loader and [Fabric API](https://modrinth.com/mod/fabric-api)
