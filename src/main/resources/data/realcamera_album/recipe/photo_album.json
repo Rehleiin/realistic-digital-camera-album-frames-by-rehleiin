@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "LBL",
+    "PPP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "L": "minecraft:leather",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "realcamera_album:photo_album"
+  }
+}

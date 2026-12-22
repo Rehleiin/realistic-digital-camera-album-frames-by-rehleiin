@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FNF",
+    "FFF"
+  ],
+  "key": {
+    "F": "realcamera_album:diamond_photo_frame",
+    "N": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "realcamera_album:netherite_photo_frame",
+    "count": 8
+  }
+}

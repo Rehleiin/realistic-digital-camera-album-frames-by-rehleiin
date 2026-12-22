@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0+26.3
+First release for Minecraft 26.3 and Realistic Digital Camera 1.1.1.
+
+- Photo album with 64 pages for your prints and a note under each photo
+- Put the album down on a stack of books, on its own or open, or store it in a chiseled bookshelf
+- 16 photo frames for walls and tables: every wood, bamboo, quartz, diamond and netherite
+- Diamond frames make the photo glow in the dark, netherite frames protect it from fire, lava and explosions
+- Frames and menus follow your resource pack
+- English and German

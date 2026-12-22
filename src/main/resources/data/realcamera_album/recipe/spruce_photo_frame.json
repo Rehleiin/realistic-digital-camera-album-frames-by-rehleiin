@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "photo_frame",
+  "pattern": [
+    "/#/",
+    "# #",
+    "/#/"
+  ],
+  "key": {
+    "/": "minecraft:stick",
+    "#": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "realcamera_album:spruce_photo_frame",
+    "count": 4
+  }
+}

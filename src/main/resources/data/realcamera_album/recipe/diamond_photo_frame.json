@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "photo_frame",
+  "pattern": [
+    "/#/",
+    "# #",
+    "/#/"
+  ],
+  "key": {
+    "/": "minecraft:stick",
+    "#": "minecraft:diamond"
+  },
+  "result": {
+    "id": "realcamera_album:diamond_photo_frame",
+    "count": 4
+  }
+}

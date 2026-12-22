@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "photo_frame",
+  "pattern": [
+    "/#/",
+    "# #",
+    "/#/"
+  ],
+  "key": {
+    "/": "minecraft:stick",
+    "#": "minecraft:pale_oak_planks"
+  },
+  "result": {
+    "id": "realcamera_album:pale_oak_photo_frame",
+    "count": 4
+  }
+}

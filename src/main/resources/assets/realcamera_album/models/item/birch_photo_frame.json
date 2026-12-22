@@ -1,0 +1,6 @@
+{
+  "parent": "realcamera_album:item/photo_frame",
+  "textures": {
+    "wood": "minecraft:block/birch_planks"
+  }
+}

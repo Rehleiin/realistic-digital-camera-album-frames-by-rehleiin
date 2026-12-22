@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "realcamera_album",
+  "version": "${version}",
+  "name": "Realistic Digital Camera: Album & Frames",
+  "description": "An unofficial add-on: a photo album to glue your prints into, and picture frames for walls and tables.",
+  "authors": ["Rehleiin"],
+  "contact": {
+    "homepage": "https://github.com/Rehleiin/realistic-digital-camera-album-frames-by-rehleiin",
+    "sources": "https://github.com/Rehleiin/realistic-digital-camera-album-frames-by-rehleiin",
+    "issues": "https://github.com/Rehleiin/realistic-digital-camera-album-frames-by-rehleiin/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/realcamera_album/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["de.rehleiin.realcameraalbum.RealCameraAlbum"],
+    "client": ["de.rehleiin.realcameraalbum.client.RealCameraAlbumClient"]
+  },
+  "mixins": ["realcamera_album.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "26.3",
+    "fabric-api": "*",
+    "realcamera": ">=1.1.1"
+  }
+}
