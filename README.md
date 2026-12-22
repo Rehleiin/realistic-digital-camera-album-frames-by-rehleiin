@@ -25,36 +25,29 @@ The frames use the block textures of your resource pack, so they always match yo
 ## Crafting recipes
 
 ### Photo Album
-| Paper | Paper | Paper |
-|:---:|:---:|:---:|
-| Leather | Book | Leather |
-| Paper | Paper | Paper |
+![Photo Album recipe](docs/recipes/photo_album.png)
+
+Paper above and below, leather left and right, a book in the middle.
 
 ### Wooden Photo Frame (makes 4)
-| Stick | Planks | Stick |
-|:---:|:---:|:---:|
-| Planks |   | Planks |
-| Stick | Planks | Stick |
+![Wooden Photo Frame (makes 4) recipe](docs/recipes/wooden_photo_frame.png)
 
-All four planks must be of the same wood. Works with oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, pale oak, poplar, bamboo, crimson and warped planks.
+Sticks in the corners and four planks of the same wood. Works with oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, pale oak, poplar, bamboo, crimson and warped planks.
 
 ### Quartz Photo Frame (makes 4)
-| Stick | Block of Quartz | Stick |
-|:---:|:---:|:---:|
-| Block of Quartz |   | Block of Quartz |
-| Stick | Block of Quartz | Stick |
+![Quartz Photo Frame (makes 4) recipe](docs/recipes/quartz_photo_frame.png)
+
+Sticks in the corners and four blocks of quartz.
 
 ### Diamond Photo Frame (makes 4)
-| Stick | Diamond | Stick |
-|:---:|:---:|:---:|
-| Diamond |   | Diamond |
-| Stick | Diamond | Stick |
+![Diamond Photo Frame (makes 4) recipe](docs/recipes/diamond_photo_frame.png)
+
+Sticks in the corners and four diamonds.
 
 ### Netherite Photo Frame (makes 8)
-| Diamond Frame | Diamond Frame | Diamond Frame |
-|:---:|:---:|:---:|
-| Diamond Frame | Netherite Ingot | Diamond Frame |
-| Diamond Frame | Diamond Frame | Diamond Frame |
+![Netherite Photo Frame (makes 8) recipe](docs/recipes/netherite_photo_frame.png)
+
+Eight diamond photo frames around a netherite ingot.
 
 ## Requirements
 - Minecraft 26.3, Fabric Loader and [Fabric API](https://modrinth.com/mod/fabric-api)
