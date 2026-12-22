@@ -59,10 +59,10 @@ public class RealCameraAlbum implements ModInitializer {
                     output.accept(PHOTO_ALBUM);
                     PhotoFrames.ITEMS.values().forEach(output::accept);
                 }).build());
-        PayloadTypeRegistry.serverboundPlay().register(WriteNotePayload.TYPE, WriteNotePayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(WriteNotePayload.TYPE, (payload, context) -> {
+        PayloadTypeRegistry.serverboundPlay().register(WritePagePayload.TYPE, WritePagePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(WritePagePayload.TYPE, (payload, context) -> {
             if (context.player().containerMenu instanceof AlbumMenu menu && menu.containerId == payload.containerId()) {
-                menu.write(payload.page(), payload.note());
+                menu.write(payload.page(), payload.caption(), payload.text());
             }
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->

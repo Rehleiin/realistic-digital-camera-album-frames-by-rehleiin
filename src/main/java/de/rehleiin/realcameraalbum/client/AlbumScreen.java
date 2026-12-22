@@ -6,9 +6,10 @@ import com.itsthejimjam.realcamera.print.Print;
 import de.rehleiin.realcameraalbum.AlbumMenu;
 import de.rehleiin.realcameraalbum.AlbumPage;
 import de.rehleiin.realcameraalbum.RealCameraAlbum;
-import de.rehleiin.realcameraalbum.WriteNotePayload;
+import de.rehleiin.realcameraalbum.WritePagePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -52,6 +53,8 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
     private static final int NOTE_HEIGHT = 29;
     private static final int NUMBER_Y = 139;
 
+    private static final int NONE = -1;
+
     private static final int INK = 0xFF4E3322;
     private static final int FAINT_INK = 0xFF9A7B58;
     private static final int HOVER_INK = 0xFFB0602A;
@@ -63,7 +66,12 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
     private final MultiLineEditBox[] notes = new MultiLineEditBox[2];
     /** Text typed but not yet confirmed by the server, per side. */
     private final String[] unsaved = new String[2];
-    private int shownLeft = -1;
+    /** The line under one photo while it is being changed. */
+    private EditBox captionBox;
+    private int captionPage = NONE;
+    /** Changed lines under the photos that are not yet confirmed by the server, per side. */
+    private final String[] sentCaptions = new String[2];
+    private int shownLeft = NONE;
     private Print enlarged;
 
     public AlbumScreen(AlbumMenu menu, Inventory inventory, Component title) {
@@ -90,14 +98,38 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
             notes[side].setValueListener(text -> unsaved[index] = text);
             addRenderableWidget(notes[side]);
         }
+        String typed = captionPage == NONE ? "" : captionBox.getValue();
+        captionBox = new EditBox(font, 0, topPos + CAPTION_Y, PHOTO_WIDTH + 6, 9, Component.translatable("gui.realcamera_album.caption"));
+        captionBox.setBordered(false);
+        captionBox.setCentered(true);
+        captionBox.setTextShadow(false);
+        captionBox.setTextColor(INK);
+        captionBox.setMaxLength(AlbumPage.MAX_CAPTION);
+        captionBox.setVisible(false);
+        captionBox.setResponder(text -> {
+            String fitting = font.plainSubstrByWidth(text, PHOTO_WIDTH);
+            if (!fitting.equals(text)) {
+                captionBox.setValue(fitting);
+            }
+        });
+        addRenderableWidget(captionBox);
+        if (captionPage != NONE) {
+            editCaption(captionPage % 2, typed);
+        }
         shownLeft = menu.leftPage();
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (captionPage != NONE && !captionBox.isFocused()) {
+            saveCaption();
+        }
         boolean turned = menu.leftPage() != shownLeft;
         if (turned) {
+            saveCaption();
+            sentCaptions[0] = null;
+            sentCaptions[1] = null;
             saveNotes();
             unsaved[0] = null;
             unsaved[1] = null;
@@ -105,6 +137,9 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
             setFocused(null);
         }
         for (int side = 0; side < 2; side++) {
+            if (AlbumPage.at(menu.album(), shownLeft + side).caption().equals(sentCaptions[side])) {
+                sentCaptions[side] = null;
+            }
             String saved = AlbumPage.at(menu.album(), shownLeft + side).note();
             if (saved.equals(unsaved[side])) {
                 unsaved[side] = null;
@@ -121,6 +156,16 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
         unsaved[side] = null;
     }
 
+    /** Drops what was typed about a photo that is being taken out, or it would end up on the blank page. */
+    private void forget(int side) {
+        unsaved[side] = null;
+        sentCaptions[side] = null;
+        if (captionPage == shownLeft + side) {
+            closeCaption();
+        }
+        setFocused(null);
+    }
+
     private void saveNotes() {
         saveNote(0);
         saveNote(1);
@@ -128,12 +173,52 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
 
     private void saveNote(int side) {
         if (unsaved[side] != null) {
-            ClientPlayNetworking.send(new WriteNotePayload(menu.containerId, shownLeft + side, unsaved[side]));
+            ClientPlayNetworking.send(new WritePagePayload(menu.containerId, shownLeft + side, false, unsaved[side]));
+        }
+    }
+
+    private static String usualCaption(Print print) {
+        return print.by().isEmpty() ? "" : Component.translatable("gui.realcamera_album.taken", print.by(), print.day()).getString();
+    }
+
+    private String caption(int side, Print print) {
+        String own = sentCaptions[side] != null ? sentCaptions[side] : AlbumPage.at(menu.album(), menu.leftPage() + side).caption();
+        return own.isEmpty() ? usualCaption(print) : own;
+    }
+
+    private void editCaption(int side, String text) {
+        captionPage = menu.leftPage() + side;
+        captionBox.setX(leftPos + PAGE_X[side] + PHOTO_X - 3);
+        captionBox.setValue(text);
+        captionBox.setVisible(true);
+        setFocused(captionBox);
+    }
+
+    private void saveCaption() {
+        if (captionPage == NONE) {
+            return;
+        }
+        AlbumPage page = AlbumPage.at(menu.album(), captionPage);
+        String text = captionBox.getValue();
+        if (page.print() != null && !text.equals(caption(captionPage % 2, page.print()))) {
+            String own = text.equals(usualCaption(page.print())) ? "" : text;
+            ClientPlayNetworking.send(new WritePagePayload(menu.containerId, captionPage, true, own));
+            sentCaptions[captionPage % 2] = own;
+        }
+        closeCaption();
+    }
+
+    private void closeCaption() {
+        captionPage = NONE;
+        captionBox.setVisible(false);
+        if (getFocused() == captionBox) {
+            setFocused(null);
         }
     }
 
     @Override
     public void onClose() {
+        saveCaption();
         saveNotes();
         super.onClose();
     }
@@ -142,6 +227,16 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
     public boolean keyPressed(KeyEvent event) {
         if (enlarged != null) {
             enlarged = null;
+            return true;
+        }
+        if (captionBox.isFocused()) {
+            if (event.isEscape()) {
+                closeCaption();
+            } else if (event.isConfirmation()) {
+                saveCaption();
+            } else {
+                captionBox.keyPressed(event);
+            }
             return true;
         }
         for (MultiLineEditBox note : notes) {
@@ -174,7 +269,13 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
             int page = shownLeft + side;
             Print print = AlbumPage.at(menu.album(), page).print();
             if (print != null && overPeel(side, event.x(), event.y())) {
+                forget(side);
                 press(AlbumMenu.peelButton(page));
+                return true;
+            }
+            if (print != null && page != captionPage && overCaption(side, event.x(), event.y())) {
+                saveCaption();
+                editCaption(side, caption(side, print));
                 return true;
             }
             if (overPhoto(side, event.x(), event.y())) {
@@ -208,6 +309,10 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
 
     private boolean overPhoto(int side, double x, double y) {
         return isHovering(PAGE_X[side] + PHOTO_X, PHOTO_Y, PHOTO_WIDTH, PHOTO_HEIGHT, x, y);
+    }
+
+    private boolean overCaption(int side, double x, double y) {
+        return isHovering(PAGE_X[side] + PHOTO_X, CAPTION_Y, PHOTO_WIDTH, 8, x, y);
     }
 
     private boolean overPeel(int side, double x, double y) {
@@ -266,9 +371,10 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
         extractPhoto(g, print, px, py, size[0], size[1]);
         extractTape(g, centre, py - 7, TAPE[page % TAPE.length]);
         g.pose().popMatrix();
-        if (!print.by().isEmpty()) {
-            Component caption = Component.translatable("gui.realcamera_album.taken", print.by(), print.day());
-            g.text(font, caption, centre - font.width(caption) / 2, topPos + CAPTION_Y, FAINT_INK, false);
+        if (page != captionPage) {
+            String caption = font.plainSubstrByWidth(caption(side, print), PHOTO_WIDTH);
+            g.text(font, caption, centre - font.width(caption) / 2, topPos + CAPTION_Y,
+                    overCaption(side, mouseX, mouseY) ? HOVER_INK : FAINT_INK, false);
         }
     }
 
@@ -339,7 +445,12 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         for (int side = 0; side < 2; side++) {
-            if (AlbumPage.at(menu.album(), menu.leftPage() + side).print() == null || !overPhoto(side, mouseX, mouseY)) {
+            int page = menu.leftPage() + side;
+            boolean hasPhoto = AlbumPage.at(menu.album(), page).print() != null;
+            if (hasPhoto && page != captionPage && overCaption(side, mouseX, mouseY)) {
+                g.setTooltipForNextFrame(font, Component.translatable("gui.realcamera_album.caption"), mouseX, mouseY);
+            }
+            if (!hasPhoto || !overPhoto(side, mouseX, mouseY)) {
                 continue;
             }
             int x = leftPos + PAGE_X[side] + PHOTO_X + PHOTO_WIDTH - PEEL_SIZE;

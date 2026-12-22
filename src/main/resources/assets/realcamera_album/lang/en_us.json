@@ -10,6 +10,7 @@
   "gui.realcamera_album.note": "Write a note...",
   "gui.realcamera_album.empty": "Glue a print here",
   "gui.realcamera_album.taken": "%s, day %s",
+  "gui.realcamera_album.caption": "Click to change this line",
   "gui.realcamera_album.peel": "Take out",
   "gui.realcamera_album.enlarge": "Click to enlarge",
   "item.realcamera_album.oak_photo_frame": "Oak Photo Frame",

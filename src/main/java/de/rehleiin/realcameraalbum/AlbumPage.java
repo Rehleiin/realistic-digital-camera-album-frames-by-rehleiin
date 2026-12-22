@@ -13,19 +13,25 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 
-/** One page of an album: the print glued to it, kept as the whole item so it comes out unchanged, and a note. */
-public record AlbumPage(Optional<ItemStackTemplate> item, String note) {
+/**
+ * One page of an album: the print glued to it, kept as the whole item so it comes out unchanged, a note, and the line
+ * right under the photo. An empty line stands for who took the photo and when.
+ */
+public record AlbumPage(Optional<ItemStackTemplate> item, String note, String caption) {
     public static final int MAX_PAGES = 64;
     public static final int MAX_NOTE = 120;
-    public static final AlbumPage EMPTY = new AlbumPage(Optional.empty(), "");
+    public static final int MAX_CAPTION = 40;
+    public static final AlbumPage EMPTY = new AlbumPage(Optional.empty(), "", "");
 
     private static final Codec<AlbumPage> CODEC = RecordCodecBuilder.create(i -> i.group(
             ItemStackTemplate.CODEC.optionalFieldOf("print").forGetter(AlbumPage::item),
-            Codec.STRING.optionalFieldOf("note", "").forGetter(AlbumPage::note)
+            Codec.STRING.optionalFieldOf("note", "").forGetter(AlbumPage::note),
+            Codec.STRING.optionalFieldOf("caption", "").forGetter(AlbumPage::caption)
     ).apply(i, AlbumPage::new));
     private static final StreamCodec<RegistryFriendlyByteBuf, AlbumPage> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC), AlbumPage::item,
             ByteBufCodecs.STRING_UTF8, AlbumPage::note,
+            ByteBufCodecs.STRING_UTF8, AlbumPage::caption,
             AlbumPage::new);
 
     public static final Codec<List<AlbumPage>> LIST_CODEC = CODEC.listOf(0, MAX_PAGES);

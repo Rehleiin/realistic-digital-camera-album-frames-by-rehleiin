@@ -8,6 +8,7 @@ This is an unofficial add-on. The camera, memory cards, Editing Station and prin
 
 ## Photo album
 - 64 pages: glue in your prints and write a note under each one
+- The line under a photo shows who took it and when. Click it to write your own
 - Click a photo to see it large, and take it out again whenever you like
 - Sneak + right-click puts the album down: on a stack of books, on its own, or open
 - Fits into chiseled bookshelves

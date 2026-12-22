@@ -143,7 +143,7 @@ public class AlbumMenu extends AbstractContainerMenu {
         if (page.item().isPresent()) {
             return false;
         }
-        store(index, new AlbumPage(Optional.of(ItemStackTemplate.fromNonEmptyStack(prints, 1)), page.note()));
+        store(index, new AlbumPage(Optional.of(ItemStackTemplate.fromNonEmptyStack(prints, 1)), page.note(), ""));
         prints.shrink(1);
         sound(player, SoundEvents.SLIME_BLOCK_PLACE);
         return true;
@@ -157,18 +157,21 @@ public class AlbumMenu extends AbstractContainerMenu {
         if (page.item().isEmpty()) {
             return false;
         }
-        store(index, new AlbumPage(Optional.empty(), page.note()));
+        // What was written belongs to the photo, so the page is blank again.
+        store(index, AlbumPage.EMPTY);
         player.getInventory().placeItemBackInInventory(page.item().get().create(), Prediction.SERVER_ONLY);
         sound(player, SoundEvents.BOOK_PAGE_TURN);
         return true;
     }
 
-    public void write(int index, String note) {
+    public void write(int index, boolean caption, String text) {
         if (index < 0 || index >= AlbumPage.MAX_PAGES || !album().is(RealCameraAlbum.PHOTO_ALBUM)) {
             return;
         }
-        String text = note.length() > AlbumPage.MAX_NOTE ? note.substring(0, AlbumPage.MAX_NOTE) : note;
-        store(index, new AlbumPage(AlbumPage.at(album(), index).item(), text));
+        AlbumPage page = AlbumPage.at(album(), index);
+        int limit = caption ? AlbumPage.MAX_CAPTION : AlbumPage.MAX_NOTE;
+        String cut = text.length() > limit ? text.substring(0, limit) : text;
+        store(index, new AlbumPage(page.item(), caption ? page.note() : cut, caption ? cut : page.caption()));
         broadcastChanges();
     }
 
