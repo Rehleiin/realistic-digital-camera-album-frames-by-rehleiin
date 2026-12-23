@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1+26.3
+- New inventory icon for the photo album
+
 ## 1.0.0+26.3
 First release for Minecraft 26.3 and Realistic Digital Camera 1.1.1.
 
