@@ -104,17 +104,11 @@ public final class PhotoFrames {
         return stack;
     }
 
-    /** @return PASS unless the top of a block was clicked with a print */
+    /** @return PASS unless the top of a block was clicked with a print in one of our frames */
     public static InteractionResult standUp(UseOnContext context) {
         Print print = context.getItemInHand().get(PhotoMode.PRINT);
-        if (print == null || context.getClickedFace() != Direction.UP) {
+        if (!StandingEntity.canStand(print) || context.getClickedFace() != Direction.UP) {
             return InteractionResult.PASS;
-        }
-        if (!StandingEntity.canStand(print)) {
-            if (context.getPlayer() != null && context.getLevel().isClientSide()) {
-                context.getPlayer().sendOverlayMessage(Component.translatable("item.realcamera_album.standing.no_frame"));
-            }
-            return InteractionResult.CONSUME;
         }
         return StandingEntity.place(context);
     }

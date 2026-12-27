@@ -39,11 +39,16 @@ public final class RaisedFrameRenderer {
         if (material == null) {
             return false;
         }
+        boolean ghost = state.realcamera_album$tint() != -1;
+        if (state.realcamera_album$stand() != null) {
+            // The camera mod draws its own standing prints with a flat border. Prints in our frames are stood up
+            // smaller by StandingEntity, so its see-through preview would show them in the wrong size.
+            return ghost;
+        }
         float x = print.paperWidth() / 2.0F;
         float y = print.paperHeight() / 2.0F;
-        // One pixel of frame on a single block, two on anything larger.
-        float edge = print.size() == 1 ? PIXEL : 2.0F * PIXEL;
-        boolean ghost = state.realcamera_album$tint() != -1;
+        // One pixel of frame on up to a single block, two on anything larger.
+        float edge = print.size() <= 1 ? PIXEL : 2.0F * PIXEL;
         Identifier photo = state.realcamera_album$photo();
         pose.pushPose();
         pose.rotate(Axis.YP.rotationDegrees(180 - state.realcamera_album$direction().get2DDataValue() * 90));

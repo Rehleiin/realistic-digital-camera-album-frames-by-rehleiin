@@ -134,6 +134,10 @@ public class StandingEntity extends Entity {
 
     /** Prints stand smaller than they hang, so the smallest fits on a bedside table. */
     public static float scale(Print print) {
+        if (print.size() == 0) {
+            // XS is already only half a block.
+            return 0.75F;
+        }
         return (0.25F + 0.375F * print.size()) / print.size();
     }
 

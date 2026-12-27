@@ -2,7 +2,6 @@
   "itemGroup.realcamera_album": "Photo Album & Frames",
   "entity.realcamera_album.standing": "Photo Memory",
   "item.realcamera_album.standing.no_room": "There is not enough room here",
-  "item.realcamera_album.standing.no_frame": "This photo needs a photo frame to stand",
   "item.realcamera_album.photo_album": "Photo Album",
   "item.realcamera_album.photo_album.photo": "%s photo",
   "item.realcamera_album.photo_album.photos": "%s photos",

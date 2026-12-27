@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2+26.3
+For Realistic Digital Camera 1.2.0 and newer.
+- Works together with the standing prints of the camera mod: prints without one of our frames stand up the way it does it, prints in our frames keep their raised frame
+- The new print size XS can be framed, too
+
 ## 1.0.1+26.3
 - New inventory icon for the photo album
 

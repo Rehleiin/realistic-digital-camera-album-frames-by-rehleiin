@@ -2,7 +2,6 @@
   "itemGroup.realcamera_album": "Fotoalbum & Rahmen",
   "entity.realcamera_album.standing": "Fotoerinnerung",
   "item.realcamera_album.standing.no_room": "Hier ist nicht genug Platz",
-  "item.realcamera_album.standing.no_frame": "Zum Hinstellen braucht dieses Foto einen Bilderrahmen",
   "item.realcamera_album.photo_album": "Fotoalbum",
   "item.realcamera_album.photo_album.photo": "%s Foto",
   "item.realcamera_album.photo_album.photos": "%s Fotos",

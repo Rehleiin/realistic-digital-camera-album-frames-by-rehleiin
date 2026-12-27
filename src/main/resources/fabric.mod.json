@@ -22,6 +22,6 @@
     "fabricloader": ">=0.17.0",
     "minecraft": "26.3",
     "fabric-api": "*",
-    "realcamera": ">=1.1.1"
+    "realcamera": ">=1.2.0"
   }
 }
