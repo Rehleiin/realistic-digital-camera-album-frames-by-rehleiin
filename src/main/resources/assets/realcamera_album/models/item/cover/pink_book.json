@@ -1,0 +1,7 @@
+{
+  "parent": "realcamera_album:item/photo_album_book",
+  "textures": {
+    "book": "realcamera_album:item/cover/pink_book",
+    "particle": "realcamera_album:item/cover/pink_book"
+  }
+}

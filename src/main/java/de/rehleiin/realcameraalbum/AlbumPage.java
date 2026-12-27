@@ -64,6 +64,12 @@ public record AlbumPage(Optional<ItemStackTemplate> item, String note, String ca
         album.set(RealCameraAlbum.PAGES, List.copyOf(pages));
     }
 
+    /** Left one of the pages the album was last opened at. */
+    public static int openAt(ItemStack album) {
+        int page = album.getOrDefault(RealCameraAlbum.OPEN_AT, 0);
+        return page - page % 2;
+    }
+
     public static int photoCount(ItemStack album) {
         return (int) pages(album).stream().filter(page -> page.item().isPresent()).count();
     }

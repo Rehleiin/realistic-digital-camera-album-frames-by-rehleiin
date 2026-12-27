@@ -1,7 +1,11 @@
 package de.rehleiin.realcameraalbum;
 
 import com.itsthejimjam.realcamera.PhotoMode;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
@@ -27,6 +31,9 @@ public class AlbumMenu extends AbstractContainerMenu {
     public static final int FORWARD = 1;
     private static final int GLUE = 100;
     private static final int PEEL = 200;
+    /** Written instead of a page number to change the title of the album. */
+    public static final int TITLE = -1;
+    public static final int MAX_TITLE = 40;
     private static final int NO_SLOT = -1;
 
     private final Inventory inventory;
@@ -39,6 +46,7 @@ public class AlbumMenu extends AbstractContainerMenu {
         this.inventory = inventory;
         this.albumSlot = place >= 0 ? place : NO_SLOT;
         this.standing = place < 0 && inventory.player.level().getEntity(-1 - place) instanceof StandingEntity entity ? entity : null;
+        leftPage.set(AlbumPage.openAt(album()));
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
                 addSlot(slot(9 + row * 9 + column, INVENTORY_X + column * 18, INVENTORY_Y + row * 18, true));
@@ -94,11 +102,21 @@ public class AlbumMenu extends AbstractContainerMenu {
     }
 
     private void store(int index, AlbumPage page) {
+        change(album -> AlbumPage.set(album, index, page));
+    }
+
+    private void change(Consumer<ItemStack> change) {
         ItemStack album = standing == null ? album() : album().copy();
-        AlbumPage.set(album, index, page);
+        change.accept(album);
         if (standing != null) {
             standing.setItem(album);
         }
+    }
+
+    private void openAt(int left) {
+        leftPage.set(left);
+        // Lying open in the world, the album shows these two pages.
+        change(album -> album.set(RealCameraAlbum.OPEN_AT, left));
     }
 
     public boolean isAlbumSlot(Slot slot) {
@@ -122,7 +140,10 @@ public class AlbumMenu extends AbstractContainerMenu {
             if (target < 0 || target >= AlbumPage.MAX_PAGES) {
                 return false;
             }
-            leftPage.set(target);
+            if (!stillValid(player)) {
+                return false;
+            }
+            openAt(target);
             sound(player, SoundEvents.BOOK_PAGE_TURN);
             return true;
         }
@@ -136,6 +157,9 @@ public class AlbumMenu extends AbstractContainerMenu {
     }
 
     private boolean glue(Player player, int index, ItemStack prints) {
+        if (CameraAlbums.is(prints)) {
+            return takeOver(player, index, prints);
+        }
         if (!stillValid(player) || !prints.has(PhotoMode.PRINT)) {
             return false;
         }
@@ -145,6 +169,27 @@ public class AlbumMenu extends AbstractContainerMenu {
         }
         store(index, new AlbumPage(Optional.of(ItemStackTemplate.fromNonEmptyStack(prints, 1)), page.note(), ""));
         prints.shrink(1);
+        sound(player, SoundEvents.SLIME_BLOCK_PLACE);
+        return true;
+    }
+
+    /** Moves the photos of the camera mod's own album to the free pages from this one on, as many as fit. */
+    private boolean takeOver(Player player, int from, ItemStack other) {
+        List<AlbumPage> photos = CameraAlbums.photos(other);
+        if (!stillValid(player) || photos.isEmpty()) {
+            return false;
+        }
+        int moved = 0;
+        for (int step = 0; step < AlbumPage.MAX_PAGES && moved < photos.size(); step++) {
+            int index = (from + step) % AlbumPage.MAX_PAGES;
+            if (AlbumPage.at(album(), index).equals(AlbumPage.EMPTY)) {
+                store(index, photos.get(moved++));
+            }
+        }
+        if (moved == 0) {
+            return false;
+        }
+        CameraAlbums.removeFirst(other, moved);
         sound(player, SoundEvents.SLIME_BLOCK_PLACE);
         return true;
     }
@@ -165,7 +210,14 @@ public class AlbumMenu extends AbstractContainerMenu {
     }
 
     public void write(int index, boolean caption, String text) {
-        if (index < 0 || index >= AlbumPage.MAX_PAGES || !album().is(RealCameraAlbum.PHOTO_ALBUM)) {
+        if (!album().is(RealCameraAlbum.PHOTO_ALBUM)) {
+            return;
+        }
+        if (index == TITLE) {
+            title(text.strip());
+            return;
+        }
+        if (index < 0 || index >= AlbumPage.MAX_PAGES) {
             return;
         }
         AlbumPage page = AlbumPage.at(album(), index);
@@ -175,18 +227,30 @@ public class AlbumMenu extends AbstractContainerMenu {
         broadcastChanges();
     }
 
+    private void title(String text) {
+        String cut = text.length() > MAX_TITLE ? text.substring(0, MAX_TITLE) : text;
+        change(album -> {
+            if (cut.isEmpty()) {
+                album.remove(DataComponents.CUSTOM_NAME);
+            } else {
+                album.set(DataComponents.CUSTOM_NAME, Component.literal(cut));
+            }
+        });
+        broadcastChanges();
+    }
+
     /** Shift-click glues a print to the next free page, starting with the two that are open. */
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
         Slot slot = slots.get(slotIndex);
-        if (player.level().isClientSide() || !slot.getItem().has(PhotoMode.PRINT)) {
+        if (player.level().isClientSide() || !slot.getItem().has(PhotoMode.PRINT) && !CameraAlbums.is(slot.getItem())) {
             return ItemStack.EMPTY;
         }
         for (int step = 0; step < AlbumPage.MAX_PAGES; step++) {
             int index = (leftPage() + step) % AlbumPage.MAX_PAGES;
             if (glue(player, index, slot.getItem())) {
                 slot.setChanged();
-                leftPage.set(index - index % 2);
+                openAt(index - index % 2);
                 break;
             }
         }

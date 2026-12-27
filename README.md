@@ -11,12 +11,17 @@ This is an unofficial add-on. The camera, memory cards, Editing Station and prin
 - The line under a photo shows who took it and when. Click it to write your own
 - Click a photo to see it large, and take it out again whenever you like
 - Sneak + right-click puts the album down: on a stack of books, on its own, or open
+- Lying open, it shows the pages you opened last
+- Dye the cover in 16 colours and write a title above the pages, which appears on the cover, too
 - Fits into chiseled bookshelves
+- Already have photos in the album of Realistic Digital Camera? Shift-click it while this one is open, and they move over with their lines
 
 ## Photo frames
 - 16 frames: every wood, bamboo, quartz, diamond and netherite
 - For the wall: use the frame when printing, or right-click a print that already hangs there
 - For the table: sneak + right-click puts a framed print on any surface, right-click turns it
+- Sneak + right-click a standing frame to choose the part of the photo it shows: square, portrait, landscape or wide, moved and zoomed as you like
+- **Glow ink** lets the photo in any frame shine, and the title of an album. An ink sac takes the glow away
 - **Diamond** makes the photo glow in the dark
 - **Netherite** protects the photo from fire, lava and explosions
 

@@ -7,12 +7,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import de.rehleiin.realcameraalbum.AlbumPage;
+import de.rehleiin.realcameraalbum.Cutout;
 import de.rehleiin.realcameraalbum.PhotoFrames;
+import de.rehleiin.realcameraalbum.RealCameraAlbum;
 import de.rehleiin.realcameraalbum.StandingEntity;
 import de.rehleiin.realcameraalbum.client.RaisedFrameRenderer.Painter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Stream;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -20,9 +22,12 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 
 /** Framed photos that lean back a little on a leg, and albums. */
 public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRenderer.State> {
@@ -39,8 +44,16 @@ public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRen
         /** null for a framed photo. */
         StandingEntity.Look album;
         float facing;
-        /** The framed photo, or the first ones in the album. */
+        /** The framed photo. */
+        Print print;
+        Cutout cutout = Cutout.WHOLE;
+        /** Of the photo, or of the title of the album. */
+        boolean glows;
+        /** The photo on the cover, or the two on the open pages. Pages without one are null. */
         List<Print> prints = List.of();
+        DyeColor cover;
+        /** null for an album without a name. */
+        Component title;
     }
 
     @Override
@@ -53,10 +66,19 @@ public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRen
         super.extractRenderState(entity, state, partialTicks);
         state.facing = entity.facing();
         state.album = entity.isAlbum() ? entity.look() : null;
-        state.prints = entity.isAlbum() ? firstPhotos(entity) : Stream.ofNullable(entity.print()).toList();
+        state.glows = entity.glows();
+        state.print = entity.print();
+        state.cutout = entity.cutout();
+        state.prints = entity.isAlbum() ? shownPhotos(entity) : List.of();
+        state.cover = entity.getItem().get(RealCameraAlbum.COVER);
+        state.title = entity.isAlbum() ? entity.getItem().get(DataComponents.CUSTOM_NAME) : null;
     }
 
-    private static List<Print> firstPhotos(StandingEntity entity) {
+    private static List<Print> shownPhotos(StandingEntity entity) {
+        if (entity.look() == StandingEntity.Look.OPEN && entity.getItem().has(RealCameraAlbum.OPEN_AT)) {
+            int left = AlbumPage.openAt(entity.getItem());
+            return Arrays.asList(AlbumPage.at(entity.getItem(), left).print(), AlbumPage.at(entity.getItem(), left + 1).print());
+        }
         return AlbumPage.pages(entity.getItem()).stream().map(AlbumPage::print).filter(Objects::nonNull).limit(2).toList();
     }
 
@@ -65,9 +87,9 @@ public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRen
         pose.pushPose();
         pose.rotate(Axis.YP.rotationDegrees(180.0F - state.facing));
         if (state.album != null) {
-            AlbumPainter.draw(state.album, state.prints, state.lightCoords, pose, out);
-        } else if (!state.prints.isEmpty()) {
-            frame(state, state.prints.getFirst(), pose, out);
+            AlbumPainter.draw(state, pose, out);
+        } else if (state.print != null) {
+            frame(state, state.print, pose, out);
         }
         pose.popPose();
         super.submit(state, pose, out, camera);
@@ -79,8 +101,8 @@ public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRen
             return;
         }
         float scale = StandingEntity.scale(print);
-        float x = print.paperWidth() * scale / 2.0F;
-        float y = print.paperHeight() * scale / 2.0F;
+        float x = state.cutout.width(print) * scale / 2.0F;
+        float y = state.cutout.height(print) * scale / 2.0F;
         float edge = print.size() <= 2 ? PIXEL : 2.0F * PIXEL;
         leg(state, material, 2.0F * y, pose, out);
         pose.pushPose();
@@ -93,9 +115,9 @@ public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRen
         });
         float px = x - edge;
         float py = y - edge;
-        int photoLight = PhotoFrames.glows(print) ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords;
+        int photoLight = state.glows ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords;
         out.submitCustomGeometry(pose, photo(print), (p, b) ->
-                picture(painter(p, b, photoLight), photoLight, -px, px, -py, py, RaisedFrameRenderer.PHOTO, 0.0F, 0.0F));
+                picture(painter(p, b, photoLight), photoLight, -px, px, -py, py, RaisedFrameRenderer.PHOTO, state.cutout.area(print)));
         pose.popPose();
     }
 
@@ -135,12 +157,12 @@ public class StandingRenderer extends EntityRenderer<StandingEntity, StandingRen
         pose.popPose();
     }
 
-    /** An upright picture. The cuts are the parts left out at each side. */
+    /** An upright picture. */
     private static void picture(Painter painter, int light, float right, float left, float low, float high, float z,
-            float cutU, float cutV) {
-        painter.put(left, low, z, cutU, 1.0F - cutV, 0.0F, 0.0F, -1.0F, light);
-        painter.put(right, low, z, 1.0F - cutU, 1.0F - cutV, 0.0F, 0.0F, -1.0F, light);
-        painter.put(right, high, z, 1.0F - cutU, cutV, 0.0F, 0.0F, -1.0F, light);
-        painter.put(left, high, z, cutU, cutV, 0.0F, 0.0F, -1.0F, light);
+            Cutout.Area area) {
+        painter.put(left, low, z, area.left(), area.bottom(), 0.0F, 0.0F, -1.0F, light);
+        painter.put(right, low, z, area.right(), area.bottom(), 0.0F, 0.0F, -1.0F, light);
+        painter.put(right, high, z, area.right(), area.top(), 0.0F, 0.0F, -1.0F, light);
+        painter.put(left, high, z, area.left(), area.top(), 0.0F, 0.0F, -1.0F, light);
     }
 }

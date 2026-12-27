@@ -4,19 +4,24 @@ import com.itsthejimjam.realcamera.print.Print;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import de.rehleiin.realcameraalbum.RealCameraAlbum;
-import de.rehleiin.realcameraalbum.StandingEntity.Look;
 import de.rehleiin.realcameraalbum.client.RaisedFrameRenderer.Painter;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.item.DyeColor;
 
 /**
  * Draws an album that lies in the world. Lengths are texture pixels of the book, x grows to the reader's left,
  * z away from the reader and y up.
  */
 final class AlbumPainter {
-    private static final Identifier ALBUM = RealCameraAlbum.id("textures/item/photo_album_book.png");
+    private static final Identifier BROWN = RealCameraAlbum.id("textures/item/photo_album_book.png");
     private static final Identifier GREEN = RealCameraAlbum.id("textures/entity/book_green.png");
     private static final Identifier BLUE = RealCameraAlbum.id("textures/entity/book_blue.png");
     private static final float ALBUM_SCALE = 0.75F / 16.0F;
@@ -31,21 +36,41 @@ final class AlbumPainter {
     private static final Uv SPINE_END = new Uv(11, 1, 1, 2);
     private static final Uv RIBBON = new Uv(24, 0, 1, 5);
     private static final Uv PAGE = new Uv(0, 16, 10, 14);
+    /** A piece of a blank page. */
+    private static final Uv LABEL = new Uv(2, 18, 6, 2);
     private static final float TEXTURE = 32.0F;
+    private static final float LABEL_X = -0.3F;
+    private static final float LABEL_Z = -4.95F;
+    private static final float LABEL_WIDTH = 7.8F;
+    private static final float LABEL_HEIGHT = 2.9F;
+    /** Sizes of the letters of a short title and of the longest one. */
+    private static final float LETTERS = 0.2F;
+    private static final float SMALLEST_LETTERS = 0.05F;
+    private static final int INK = 0xFF4E3322;
+    private static final int GLOWING_INK = 0xFFB0602A;
 
     private final PoseStack pose;
     private final SubmitNodeCollector out;
     private final int light;
+    private final StandingRenderer.State state;
 
-    private AlbumPainter(PoseStack pose, SubmitNodeCollector out, int light) {
+    private AlbumPainter(StandingRenderer.State state, PoseStack pose, SubmitNodeCollector out) {
         this.pose = pose;
         this.out = out;
-        this.light = light;
+        this.light = state.lightCoords;
+        this.state = state;
     }
 
-    static void draw(Look look, List<Print> photos, int light, PoseStack pose, SubmitNodeCollector out) {
-        AlbumPainter painter = new AlbumPainter(pose, out, light);
-        switch (look) {
+    /** The texture of a book in the world and in the hand. */
+    private static Identifier texture(DyeColor cover) {
+        return cover == null || cover == DyeColor.BROWN ? BROWN
+                : RealCameraAlbum.id("textures/item/cover/" + cover.getSerializedName() + "_book.png");
+    }
+
+    static void draw(StandingRenderer.State state, PoseStack pose, SubmitNodeCollector out) {
+        AlbumPainter painter = new AlbumPainter(state, pose, out);
+        List<Print> photos = state.prints;
+        switch (state.album) {
             case STACK -> {
                 painter.at(0.0F, 0.0F, 0.0F, -14.0F, 0.8F / 16.0F, () -> painter.closed(GREEN, 3.0F));
                 painter.at(0.3F, 2.4F, -0.2F, 9.0F, 0.75F / 16.0F, () -> painter.closed(BLUE, 3.0F));
@@ -67,11 +92,43 @@ final class AlbumPainter {
     }
 
     private void album(List<Print> photos) {
-        closed(ALBUM, 4.0F);
-        if (!photos.isEmpty()) {
+        closed(texture(state.cover), 4.0F);
+        if (state.title != null) {
+            title(state.title);
+        }
+        if (!photos.isEmpty() && photos.getFirst() != null) {
             // The window on the cover starts 2 pixels from the spine and 4 from the top.
             photo(photos.getFirst(), 3.0F, -3.0F, -2.0F, 3.0F, 4.02F, true);
         }
+    }
+
+    /** A paper label below the window on the cover, with the title as large as it fits. */
+    private void title(Component title) {
+        int labelLight = state.glows ? LightCoordsUtil.FULL_BRIGHT : light;
+        out.submitCustomGeometry(pose, RenderTypes.entitySolid(BROWN), (p, b) ->
+                new Box(StandingRenderer.painter(p, b, labelLight), labelLight)
+                        .top(LABEL_X - LABEL_WIDTH / 2.0F, LABEL_X + LABEL_WIDTH / 2.0F, 4.02F,
+                                LABEL_Z - LABEL_HEIGHT / 2.0F, LABEL_Z + LABEL_HEIGHT / 2.0F, LABEL));
+        Font font = Minecraft.getInstance().font;
+        float room = LABEL_WIDTH - 0.6F;
+        float scale = LETTERS;
+        List<FormattedCharSequence> lines = font.split(title, (int) (room / scale));
+        while (lines.size() * font.lineHeight * scale > LABEL_HEIGHT && scale > SMALLEST_LETTERS) {
+            scale *= 0.95F;
+            lines = font.split(title, (int) (room / scale));
+        }
+        pose.pushPose();
+        pose.translate(LABEL_X, 4.04F, LABEL_Z);
+        pose.rotate(Axis.YP.rotationDegrees(180.0F));
+        pose.rotate(Axis.XP.rotationDegrees(90.0F));
+        pose.scale(scale, scale, scale);
+        float y = (1.0F - lines.size() * font.lineHeight) / 2.0F;
+        for (FormattedCharSequence line : lines) {
+            out.submitText(pose, -font.width(line) / 2.0F, y, line, false, Font.DisplayMode.POLYGON_OFFSET, labelLight,
+                    state.glows ? GLOWING_INK : INK, 0, 0);
+            y += font.lineHeight;
+        }
+        pose.popPose();
     }
 
     private void closed(Identifier texture, float height) {
@@ -91,7 +148,7 @@ final class AlbumPainter {
     private void open(List<Print> photos) {
         float z = DEPTH / 2.0F;
         float pages = 2.0F;
-        out.submitCustomGeometry(pose, RenderTypes.entitySolid(ALBUM), (p, b) -> {
+        out.submitCustomGeometry(pose, RenderTypes.entitySolid(texture(state.cover)), (p, b) -> {
             Box box = new Box(StandingRenderer.painter(p, b, light), light);
             box.draw(0.0F, WIDTH, 0.0F, 0.75F, -z, z, BACK, BACK, EDGE);
             box.draw(-WIDTH, 0.0F, 0.0F, 0.75F, -z, z, BACK, BACK, EDGE);
@@ -103,6 +160,9 @@ final class AlbumPainter {
         });
         for (int i = 0; i < photos.size(); i++) {
             float middle = i == 0 ? 4.8F : -5.0F;
+            if (photos.get(i) == null) {
+                continue;
+            }
             photo(photos.get(i), middle + 3.7F, middle - 3.7F, -1.6F, 5.2F, pages + 0.04F, false);
         }
     }

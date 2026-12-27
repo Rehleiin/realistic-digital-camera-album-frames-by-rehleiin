@@ -5,6 +5,7 @@ import com.itsthejimjam.realcamera.client.print.PrintPhotos;
 import com.itsthejimjam.realcamera.print.Print;
 import de.rehleiin.realcameraalbum.AlbumMenu;
 import de.rehleiin.realcameraalbum.AlbumPage;
+import de.rehleiin.realcameraalbum.CameraAlbums;
 import de.rehleiin.realcameraalbum.RealCameraAlbum;
 import de.rehleiin.realcameraalbum.WritePagePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -15,14 +16,20 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
 
 /** An open album: two pages with a photo and a note each, and the inventory to glue prints from. */
 public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
     private static final Identifier BACKGROUND = RealCameraAlbum.id("textures/gui/photo_album.png");
+    private static final int TITLE_Y = -11;
+    private static final int TITLE_WIDTH = 220;
+    private static final int TITLE_COLOR = 0xFFFFF3D6;
+    private static final int TITLE_HINT = 0xFFB8AC96;
     private static final int BOOK_HEIGHT = 158;
     private static final int TEXTURE_SIZE = 512;
     /** The slots of the normal inventory, so they always look like the active resource pack. */
@@ -71,6 +78,9 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
     private int captionPage = NONE;
     /** Changed lines under the photos that are not yet confirmed by the server, per side. */
     private final String[] sentCaptions = new String[2];
+    /** The title of the album while it is being changed. */
+    private EditBox titleBox;
+    private String sentTitle;
     private int shownLeft = NONE;
     private Print enlarged;
 
@@ -116,12 +126,66 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
         if (captionPage != NONE) {
             editCaption(captionPage % 2, typed);
         }
+        String title = titleBox != null && titleBox.isVisible() ? titleBox.getValue() : null;
+        titleBox = new EditBox(font, leftPos + (AlbumMenu.WIDTH - TITLE_WIDTH) / 2, titleY(), TITLE_WIDTH, 10,
+                Component.translatable("gui.realcamera_album.title"));
+        titleBox.setBordered(false);
+        titleBox.setCentered(true);
+        titleBox.setTextColor(TITLE_COLOR);
+        titleBox.setMaxLength(AlbumMenu.MAX_TITLE);
+        titleBox.setVisible(false);
+        addRenderableWidget(titleBox);
+        if (title != null) {
+            editTitle(title);
+        }
         shownLeft = menu.leftPage();
+    }
+
+    /** Above the book, or right at its edge where the window is too low for that. */
+    private int titleY() {
+        return Math.max(1, topPos + TITLE_Y);
+    }
+
+    private String albumTitle() {
+        Component name = menu.album().get(DataComponents.CUSTOM_NAME);
+        return sentTitle != null ? sentTitle : name == null ? "" : name.getString();
+    }
+
+    private void editTitle(String text) {
+        titleBox.setValue(text);
+        titleBox.setVisible(true);
+        setFocused(titleBox);
+    }
+
+    private void saveTitle() {
+        if (!titleBox.isVisible()) {
+            return;
+        }
+        String text = titleBox.getValue().strip();
+        if (!text.equals(albumTitle())) {
+            ClientPlayNetworking.send(new WritePagePayload(menu.containerId, AlbumMenu.TITLE, false, text));
+            sentTitle = text;
+        }
+        closeTitle();
+    }
+
+    private void closeTitle() {
+        titleBox.setVisible(false);
+        if (getFocused() == titleBox) {
+            setFocused(null);
+        }
+    }
+
+    private boolean overTitle(double x, double y) {
+        return Math.abs(x - width / 2.0) <= TITLE_WIDTH / 2.0 && y >= titleY() - 1 && y < titleY() + 10;
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (titleBox.isVisible() && !titleBox.isFocused()) {
+            saveTitle();
+        }
         if (captionPage != NONE && !captionBox.isFocused()) {
             saveCaption();
         }
@@ -218,6 +282,7 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
 
     @Override
     public void onClose() {
+        saveTitle();
         saveCaption();
         saveNotes();
         super.onClose();
@@ -227,6 +292,16 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
     public boolean keyPressed(KeyEvent event) {
         if (enlarged != null) {
             enlarged = null;
+            return true;
+        }
+        if (titleBox.isFocused()) {
+            if (event.isEscape()) {
+                closeTitle();
+            } else if (event.isConfirmation()) {
+                saveTitle();
+            } else {
+                titleBox.keyPressed(event);
+            }
             return true;
         }
         if (captionBox.isFocused()) {
@@ -259,6 +334,11 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
             enlarged = null;
             return true;
         }
+        if (!titleBox.isVisible() && overTitle(event.x(), event.y())) {
+            saveCaption();
+            editTitle(albumTitle());
+            return true;
+        }
         for (int button : new int[]{AlbumMenu.BACK, AlbumMenu.FORWARD}) {
             if (canTurn(button) && overArrow(button, event.x(), event.y())) {
                 press(button);
@@ -281,7 +361,7 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
             if (overPhoto(side, event.x(), event.y())) {
                 if (print != null) {
                     enlarged = print;
-                } else if (menu.getCarried().has(PhotoMode.PRINT)) {
+                } else if (canGlue()) {
                     press(AlbumMenu.glueButton(page));
                 }
                 return true;
@@ -289,6 +369,17 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
         }
         setFocused(null);
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private boolean canGlue() {
+        return menu.getCarried().has(PhotoMode.PRINT) || CameraAlbums.is(menu.getCarried());
+    }
+
+    /** The book in the colour of its cover. */
+    private Identifier background() {
+        DyeColor cover = menu.album().get(RealCameraAlbum.COVER);
+        return cover == null || cover == DyeColor.BROWN ? BACKGROUND
+                : RealCameraAlbum.id("textures/gui/cover/" + cover.getSerializedName() + ".png");
     }
 
     private void press(int button) {
@@ -324,10 +415,15 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
         super.extractBackground(g, mouseX, mouseY, partialTick);
         g.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, leftPos + PANEL_X, topPos + PANEL_Y, 0.0F, PANEL_V,
                 PANEL_WIDTH, PANEL_HEIGHT, PANEL_TEXTURE_SIZE, PANEL_TEXTURE_SIZE);
-        g.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0.0F, 0.0F,
+        g.blit(RenderPipelines.GUI_TEXTURED, background(), leftPos, topPos, 0.0F, 0.0F,
                 AlbumMenu.WIDTH, BOOK_HEIGHT, TEXTURE_SIZE, TEXTURE_SIZE);
         for (int side = 0; side < 2; side++) {
             extractPage(g, side, mouseX, mouseY);
+        }
+        if (!titleBox.isVisible()) {
+            boolean unnamed = albumTitle().isEmpty();
+            Component title = unnamed ? Component.translatable("gui.realcamera_album.title") : Component.literal(albumTitle());
+            g.centeredText(font, title, width / 2, titleY(), unnamed && !overTitle(mouseX, mouseY) ? TITLE_HINT : TITLE_COLOR);
         }
         extractArrow(g, AlbumMenu.BACK, mouseX, mouseY);
         extractArrow(g, AlbumMenu.FORWARD, mouseX, mouseY);
@@ -353,7 +449,7 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
 
         Print print = AlbumPage.at(menu.album(), menu.leftPage() + side).print();
         if (print == null) {
-            boolean ready = menu.getCarried().has(PhotoMode.PRINT);
+            boolean ready = canGlue();
             int line = ready && overPhoto(side, mouseX, mouseY) ? HOVER_INK : FAINT_INK;
             extractDashes(g, x, y, PHOTO_WIDTH, PHOTO_HEIGHT, line);
             Component hint = Component.translatable("gui.realcamera_album.empty");
@@ -425,7 +521,7 @@ public class AlbumScreen extends AbstractContainerScreen<AlbumMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        // The pages speak for themselves; the name of the album is on its item.
+        // The title above the book is drawn with the background, so it can be clicked.
     }
 
     @Override

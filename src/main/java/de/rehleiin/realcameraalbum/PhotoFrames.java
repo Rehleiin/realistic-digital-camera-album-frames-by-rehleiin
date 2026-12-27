@@ -85,9 +85,15 @@ public final class PhotoFrames {
         return Identifier.withDefaultNamespace("textures/block/" + block + ".png");
     }
 
-    /** Photos in a diamond frame shine in the dark. */
-    public static boolean glows(Print print) {
-        return DIAMOND.equals(materialOf(print.frame()));
+    /** A print in one of our frames. */
+    static boolean isFramed(ItemStack stack) {
+        Print print = stack.get(PhotoMode.PRINT);
+        return print != null && materialOf(print.frame()) != null;
+    }
+
+    /** Photos shine in the dark in a diamond frame, or in any other frame with glow ink on it. */
+    public static boolean glows(ItemStack stack) {
+        return isFramed(stack) && (GlowInk.glows(stack) || DIAMOND.equals(materialOf(stack.get(PhotoMode.PRINT).frame())));
     }
 
     /** Photos in a netherite frame survive fire, lava and explosions. */
@@ -113,10 +119,21 @@ public final class PhotoFrames {
         return StandingEntity.place(context);
     }
 
-    /** A print that already hangs on the wall gets its frame by using the frame on it. */
+    /** A print that already hangs on the wall gets its frame, or glow ink, by using that on it. */
     static InteractionResult useOnPrint(Player player, Level level, InteractionHand hand, Entity entity) {
         ItemStack held = player.getItemInHand(hand);
-        if (!(entity instanceof PrintEntity hanging) || !is(held) || player.isSpectator() || !player.mayBuild()) {
+        if (!(entity instanceof PrintEntity hanging) || player.isSpectator() || !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
+        ItemStack inked = GlowInk.apply(held, hanging.getItem());
+        if (inked != null) {
+            if (!level.isClientSide()) {
+                hanging.getEntityData().set(PrintEntityAccessor.realcamera_album$item(), inked);
+                GlowInk.use(player, held, hanging);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (!is(held)) {
             return InteractionResult.PASS;
         }
         Print print = hanging.print();

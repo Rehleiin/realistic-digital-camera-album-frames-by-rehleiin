@@ -2,6 +2,7 @@ package de.rehleiin.realcameraalbum;
 
 import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.print.Print;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -54,6 +55,9 @@ public class StandingEntity extends Entity {
             return ALL[(ordinal() + 1) % ALL.length];
         }
     }
+
+    /** Opens the window to choose the part of the photo, set by the client. */
+    public static Consumer<StandingEntity> adjustScreen = entity -> { };
 
     private static final EntityDataAccessor<ItemStack> DATA_ITEM =
             SynchedEntityData.defineId(StandingEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -123,6 +127,38 @@ public class StandingEntity extends Entity {
         return getItem().get(PhotoMode.PRINT);
     }
 
+    public Cutout cutout() {
+        return getItem().getOrDefault(RealCameraAlbum.CUTOUT, Cutout.WHOLE);
+    }
+
+    public boolean glows() {
+        return isAlbum() ? GlowInk.glows(getItem()) : PhotoFrames.glows(getItem());
+    }
+
+    public int turn() {
+        return entityData.get(DATA_TURN);
+    }
+
+    void adjust(Player player, Cutout cutout, int turn) {
+        if (isAlbum() || player.isSpectator() || !player.mayBuild() || !inReach(player)) {
+            return;
+        }
+        if (!cutout.equals(cutout())) {
+            ItemStack changed = getItem().copy();
+            if (cutout.equals(Cutout.WHOLE)) {
+                changed.remove(RealCameraAlbum.CUTOUT);
+            } else {
+                changed.set(RealCameraAlbum.CUTOUT, cutout);
+            }
+            setItem(changed);
+        }
+        int step = Math.floorMod(turn, TURNS);
+        if (step != turn()) {
+            entityData.set(DATA_TURN, step);
+            playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
+        }
+    }
+
     /** Where the front looks, in degrees like an entity's yaw. */
     public float facing() {
         return entityData.get(DATA_TURN) * 360.0F / TURNS;
@@ -182,8 +218,8 @@ public class StandingEntity extends Entity {
         float height = look.height / 16.0F;
         float depth = look.depth / 16.0F;
         if (print != null) {
-            width = print.paperWidth() * scale(print);
-            height = print.paperHeight() * scale(print);
+            width = cutout().width(print) * scale(print);
+            height = cutout().height(print) * scale(print);
             depth = 0.125F + 0.4F * height;
         }
         float angle = facing() * Mth.DEG_TO_RAD;
@@ -204,6 +240,15 @@ public class StandingEntity extends Entity {
         if (player.isSpectator()) {
             return InteractionResult.PASS;
         }
+        ItemStack held = player.getItemInHand(hand);
+        ItemStack inked = player.mayBuild() ? GlowInk.apply(held, getItem()) : null;
+        if (inked != null) {
+            if (!level().isClientSide()) {
+                setItem(inked);
+                GlowInk.use(player, held, this);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (isAlbum() && !player.isSecondaryUseActive()) {
             if (player instanceof ServerPlayer server) {
                 AlbumItem.open(server, AlbumMenu.standing(this), getItem().getHoverName());
@@ -220,9 +265,14 @@ public class StandingEntity extends Entity {
             }
             return InteractionResult.SUCCESS;
         }
+        if (player.isSecondaryUseActive()) {
+            if (level().isClientSide()) {
+                adjustScreen.accept(this);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!level().isClientSide()) {
-            int step = player.isSecondaryUseActive() ? -1 : 1;
-            entityData.set(DATA_TURN, Math.floorMod(entityData.get(DATA_TURN) + step, TURNS));
+            entityData.set(DATA_TURN, (turn() + 1) % TURNS);
             playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
         }
         return InteractionResult.SUCCESS;

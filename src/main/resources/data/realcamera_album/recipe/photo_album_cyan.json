@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "group": "photo_album_cover",
+  "input": "realcamera_album:photo_album",
+  "material": "minecraft:cyan_dye",
+  "result": {
+    "id": "realcamera_album:photo_album",
+    "components": {
+      "realcamera_album:cover": "cyan"
+    }
+  }
+}

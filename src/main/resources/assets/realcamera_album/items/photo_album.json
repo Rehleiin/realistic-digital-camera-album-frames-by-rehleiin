@@ -11,14 +11,238 @@
           "thirdperson_lefthand"
         ],
         "model": {
-          "type": "minecraft:model",
-          "model": "realcamera_album:item/photo_album_book"
+          "type": "minecraft:select",
+          "property": "minecraft:component",
+          "component": "realcamera_album:cover",
+          "cases": [
+            {
+              "when": "white",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/white_book"
+              }
+            },
+            {
+              "when": "orange",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/orange_book"
+              }
+            },
+            {
+              "when": "magenta",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/magenta_book"
+              }
+            },
+            {
+              "when": "light_blue",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/light_blue_book"
+              }
+            },
+            {
+              "when": "yellow",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/yellow_book"
+              }
+            },
+            {
+              "when": "lime",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/lime_book"
+              }
+            },
+            {
+              "when": "pink",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/pink_book"
+              }
+            },
+            {
+              "when": "gray",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/gray_book"
+              }
+            },
+            {
+              "when": "light_gray",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/light_gray_book"
+              }
+            },
+            {
+              "when": "cyan",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/cyan_book"
+              }
+            },
+            {
+              "when": "purple",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/purple_book"
+              }
+            },
+            {
+              "when": "blue",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/blue_book"
+              }
+            },
+            {
+              "when": "green",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/green_book"
+              }
+            },
+            {
+              "when": "red",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/red_book"
+              }
+            },
+            {
+              "when": "black",
+              "model": {
+                "type": "minecraft:model",
+                "model": "realcamera_album:item/cover/black_book"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/photo_album_book"
+          }
         }
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "realcamera_album:item/photo_album"
+      "type": "minecraft:select",
+      "property": "minecraft:component",
+      "component": "realcamera_album:cover",
+      "cases": [
+        {
+          "when": "white",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/white"
+          }
+        },
+        {
+          "when": "orange",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/orange"
+          }
+        },
+        {
+          "when": "magenta",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/magenta"
+          }
+        },
+        {
+          "when": "light_blue",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/light_blue"
+          }
+        },
+        {
+          "when": "yellow",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/yellow"
+          }
+        },
+        {
+          "when": "lime",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/lime"
+          }
+        },
+        {
+          "when": "pink",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/pink"
+          }
+        },
+        {
+          "when": "gray",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/gray"
+          }
+        },
+        {
+          "when": "light_gray",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/light_gray"
+          }
+        },
+        {
+          "when": "cyan",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/cyan"
+          }
+        },
+        {
+          "when": "purple",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/purple"
+          }
+        },
+        {
+          "when": "blue",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/blue"
+          }
+        },
+        {
+          "when": "green",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/green"
+          }
+        },
+        {
+          "when": "red",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/red"
+          }
+        },
+        {
+          "when": "black",
+          "model": {
+            "type": "minecraft:model",
+            "model": "realcamera_album:item/cover/black"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "realcamera_album:item/photo_album"
+      }
     }
   }
 }

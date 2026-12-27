@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0+26.3
+- Choose which part of a photo a standing frame shows: sneak + right-click opens a window to pick the format, move the part and zoom. The photo itself is never changed
+- Album covers in all 16 dye colours
+- Give the album a title above its pages. It is written on the cover, too
+- Glow ink lets framed photos and album titles shine, an ink sac takes the glow away
+- An album that lies open shows the pages it was last opened at
+- Photos can be moved over from the photo album of Realistic Digital Camera, along with their lines
+- Turning a frame back moved from sneak + right-click to the new window
+
 ## 1.0.2+26.3
 For Realistic Digital Camera 1.2.0 and newer.
 - Works together with the standing prints of the camera mod: prints without one of our frames stand up the way it does it, prints in our frames keep their raised frame

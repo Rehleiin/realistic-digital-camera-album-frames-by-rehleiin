@@ -55,7 +55,7 @@ public final class RaisedFrameRenderer {
         out.submitCustomGeometry(pose, type(PhotoFrames.texture(material), ghost), (p, b) -> {
             new Painter(p, b, state.realcamera_album$tint(), (px, py) -> light(state, print, px, py)).frame(x, y, edge);
         });
-        boolean glows = PhotoFrames.glows(print);
+        boolean glows = ((GlowingPrint) state).realcamera_album$glows();
         out.submitCustomGeometry(pose, type(photo == null ? PAPER : photo, ghost), (p, b) ->
                 new Painter(p, b, state.realcamera_album$tint(), (px, py) -> glows ? LightCoordsUtil.FULL_BRIGHT : light(state, print, px, py)).photo(print, x - edge, y - edge));
         pose.popPose();

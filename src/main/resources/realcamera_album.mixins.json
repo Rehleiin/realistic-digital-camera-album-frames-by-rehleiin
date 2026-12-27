@@ -3,6 +3,6 @@
   "package": "de.rehleiin.realcameraalbum.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["EditingStationMenuMixin", "PrintEntityAccessor", "PrintEntityMixin", "PrintItemMixin", "PrintMixin"],
-  "client": ["PrintFrameMixin", "PrintRenderStateAccessor", "PrintRendererMixin"],
+  "client": ["PrintFrameMixin", "PrintRenderStateAccessor", "PrintRenderStateMixin", "PrintRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }
