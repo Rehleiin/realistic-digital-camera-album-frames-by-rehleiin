@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1+26.3
+- The photo frames are much slimmer, on walls and on tables
+
 ## 1.1.0+26.3
 - Choose which part of a photo a standing frame shows: sneak + right-click opens a window to pick the format, move the part and zoom. The photo itself is never changed
 - Album covers in all 16 dye colours

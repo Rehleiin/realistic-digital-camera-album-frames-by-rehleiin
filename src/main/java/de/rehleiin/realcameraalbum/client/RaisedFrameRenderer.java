@@ -23,8 +23,9 @@ public final class RaisedFrameRenderer {
     private static final Identifier PAPER = PhotoMode.id("textures/entity/print_paper.png");
     static final float PIXEL = 1.0F / 16.0F;
     static final float WALL = 0.03125F;
-    static final float PHOTO = -0.02F;
-    static final float FRONT = -0.09375F;
+    static final float PHOTO = -0.015F;
+    /** Only a little deeper than the flat frames of the camera mod, which are one pixel. */
+    static final float FRONT = -0.04375F;
     /** The planks repeat after this many pixels. Their seams run along row 3, so a rail starts below the first row. */
     private static final int TILE = 16;
     private static final float FIRST_ROW = 4.0F;
