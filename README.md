@@ -56,7 +56,7 @@ Eight diamond photo frames around a netherite ingot.
 
 ## Requirements
 - Minecraft 26.3, Fabric Loader and [Fabric API](https://modrinth.com/mod/fabric-api)
-- [Realistic Digital Camera 1.2.1](https://github.com/itsthejimjamYT/realistic-digital-camera/releases/tag/1.2.1) or newer (for 1.1.1 use version 1.0.1 of this mod)
+- [Realistic Digital Camera](https://www.curseforge.com/minecraft/mc-mods/realistic-digital-camera) 1.2.0 or newer (for 1.1.1 use version 1.0.1 of this mod)
 
 Tested in singleplayer. English and German.
 
